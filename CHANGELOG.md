@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.20](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.19...v1.9.20) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/miekg/dns to v1.1.74 ([#532](https://github.com/pabrahamsson/cf-dyn-dns/issues/532)) ([99efda7](https://github.com/pabrahamsson/cf-dyn-dns/commit/99efda713af293a21df22aa55e453f1b3e48b1f3))
+
 ## [1.9.19](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.18...v1.9.19) (2026-11-14)
 
 
