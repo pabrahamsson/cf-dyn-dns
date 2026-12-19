@@ -1,6 +1,6 @@
 
 # Build the manager binary
-FROM quay.io/hummingbird/go:latest-builder@sha256:9f1968c39380822fc5ddf28ddda567e35ef6ef3254c7f1ae86c1a49a681bc3ff AS builder
+FROM quay.io/hummingbird/go:latest-builder@sha256:3c415ae3d7abfb97c38c218bfebdb4e2c3f9515440306aa7d13ccbe513294735 AS builder
 
 # Copy the code
 COPY . /src
