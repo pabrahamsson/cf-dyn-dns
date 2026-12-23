@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.21](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.20...v1.9.21) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update opentelemetry-go monorepo ([#537](https://github.com/pabrahamsson/cf-dyn-dns/issues/537)) ([fb415c3](https://github.com/pabrahamsson/cf-dyn-dns/commit/fb415c3a2fa9fe662faa1924113b6d4d48324e0f))
+
 ## [1.9.20](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.19...v1.9.20) (2026-12-04)
 
 
