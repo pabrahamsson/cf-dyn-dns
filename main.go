@@ -20,6 +20,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
 )
 
@@ -79,53 +80,54 @@ func init() {
 	}
 }
 
-func dnsQuery(ctx context.Context, lookup *Lookup, wg *sync.WaitGroup, err *error) {
+func firstA(reply *dns.Msg) (string, error) {
+	for _, rr := range reply.Answer {
+		if a, ok := rr.(*dns.A); ok {
+			return a.A.String(), nil
+		}
+	}
+	return "", fmt.Errorf("no A record in reply (%s)", dns.RcodeToString[reply.Rcode])
+}
+
+func dnsQuery(ctx context.Context, lookup Lookup) (string, error) {
 	ctx, span := tracer.Start(ctx, fmt.Sprintf("dnsQuery(%s@%s)", lookup.name, lookup.host))
 	defer span.End()
-	defer wg.Done()
+	span.SetAttributes(
+		attribute.String("Name", lookup.name),
+		attribute.String("Server", lookup.host),
+	)
 
-	var reply *dns.Msg
 	nameServer := fmt.Sprintf("%s:53", net.ParseIP(lookup.host).String())
 
 	msg := new(dns.Msg)
 	msg.SetQuestion(lookup.name, dns.TypeA)
 	c := new(dns.Client)
 	start := time.Now()
-	reply, _, *err = c.ExchangeContext(ctx, msg, nameServer)
-	duration := time.Since(start)
-	dnsLookupDuration.Record(ctx, duration.Milliseconds())
-
-	lookupIP, ok := reply.Answer[0].(*dns.A)
-	if !ok {
-		*err = fmt.Errorf("lookupIP type assertion failed")
+	reply, _, err := c.ExchangeContext(ctx, msg, nameServer)
+	dnsLookupDuration.Record(ctx, time.Since(start).Milliseconds())
+	if err != nil {
+		return "", fmt.Errorf("query %s@%s: %w", lookup.name, lookup.host, err)
 	}
 
-	lookup.ipAddress = lookupIP.A.String()
-
-	span.SetAttributes(
-		attribute.String("Name", lookup.name),
-		attribute.String("Server", lookup.host),
-		attribute.String("Result", lookup.ipAddress),
-	)
+	ip, err := firstA(reply)
+	if err != nil {
+		return "", fmt.Errorf("query %s@%s: %w", lookup.name, lookup.host, err)
+	}
+	span.SetAttributes(attribute.String("Result", ip))
+	return ip, nil
 }
 
 func ipLookup(ctx context.Context, dnsLookup *Lookup, hostLookup *Lookup) error {
 	ctx, span := tracer.Start(ctx, fmt.Sprintf("ipLookup(%s)", dnsLookup.name))
 	defer span.End()
 
-	var err error
+	var dnsErr, hostErr error
 	var wg sync.WaitGroup
-	wg.Add(2)
-
-	go dnsQuery(ctx, dnsLookup, &wg, &err)
-	go dnsQuery(ctx, hostLookup, &wg, &err)
+	wg.Go(func() { dnsLookup.ipAddress, dnsErr = dnsQuery(ctx, *dnsLookup) })
+	wg.Go(func() { hostLookup.ipAddress, hostErr = dnsQuery(ctx, *hostLookup) })
 	wg.Wait()
 
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return errors.Join(dnsErr, hostErr)
 }
 
 func updateDNSRecord(ctx context.Context, dnsName, newIPAddress string) error {
@@ -197,6 +199,47 @@ func main() {
 	}
 }
 
+func check(ctx context.Context, dnsName string) (err error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	ctx, span := tracer.Start(ctx, "main")
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+		}
+		span.End()
+	}()
+
+	dnsLookup := Lookup{
+		host: CloudflareNameserver,
+		name: fmt.Sprintf("%s.", dnsName),
+	}
+	hostLookup := Lookup{
+		host: OpendnsNameserver,
+		name: OpendnsHostname,
+	}
+
+	if err := ipLookup(ctx, &dnsLookup, &hostLookup); err != nil {
+		failureCnt.Add(ctx, 1, metric.WithAttributes(attribute.String("operation", "lookup")))
+		return fmt.Errorf("failed to lookup ip addresses: %w", err)
+	}
+
+	if !dnsLookup.samesies(hostLookup) {
+		if err := updateDNSRecord(ctx, dnsName, hostLookup.ipAddress); err != nil {
+			failureCnt.Add(ctx, 1, metric.WithAttributes(attribute.String("operation", "update")))
+			return fmt.Errorf("failed to update DNS record: %w", err)
+		}
+		return nil
+	}
+
+	successValueAttr := attribute.Int("success.value", 1)
+	span.SetAttributes(successValueAttr)
+	successCnt.Add(ctx, 1, metric.WithAttributes(successValueAttr))
+	log.Info().Msgf("samesies, %s", dnsLookup.ipAddress)
+	return nil
+}
+
 func run() (err error) {
 	_, ok := os.LookupEnv("CLOUDFLARE_API_TOKEN")
 	if !ok {
@@ -221,42 +264,14 @@ func run() (err error) {
 	go serveMetrics()
 
 	// Initialize the failure count
-	failureCnt.Add(context.Background(), 0)
+	for _, op := range []string{"lookup", "update"} {
+		failureCnt.Add(context.Background(), 0, metric.WithAttributes(attribute.String("operation", op)))
+	}
 
 	for {
-		dnsLookup := Lookup{
-			host: CloudflareNameserver,
-			name: fmt.Sprintf("%s.", dnsName),
+		if err := check(context.Background(), dnsName); err != nil {
+			log.Error().Err(err).Msg("check failed, trying again next cycle")
 		}
-		hostLookup := Lookup{
-			host: OpendnsNameserver,
-			name: OpendnsHostname,
-		}
-		ctx, span := tracer.Start(context.Background(), "main")
-
-		err := ipLookup(ctx, &dnsLookup, &hostLookup)
-		if err != nil {
-			failureValueAttr := attribute.Int("ipLookup", 1)
-			span.SetAttributes(failureValueAttr)
-			failureCnt.Add(ctx, 1, metric.WithAttributes(failureValueAttr))
-			return fmt.Errorf("failed to lookup ip addresses, %v", err)
-		}
-
-		if !dnsLookup.samesies(hostLookup) {
-			err := updateDNSRecord(ctx, dnsName, hostLookup.ipAddress)
-			if err != nil {
-				failureValueAttr := attribute.Int("updateDnsRecord", 1)
-				span.SetAttributes(failureValueAttr)
-				failureCnt.Add(ctx, 1, metric.WithAttributes(failureValueAttr))
-				return fmt.Errorf("failed to update DNS record, %v", err)
-			}
-		} else {
-			successValueAttr := attribute.Int("success.value", 1)
-			span.SetAttributes(successValueAttr)
-			successCnt.Add(ctx, 1, metric.WithAttributes(successValueAttr))
-			log.Info().Msgf("samesies, %s", dnsLookup.ipAddress)
-		}
-		span.End()
 		time.Sleep(time.Second * 120)
 	}
 }
