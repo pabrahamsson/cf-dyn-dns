@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.24](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.23...v1.9.24) (2026-12-27)
+
+
+### Bug Fixes
+
+* reject empty settings and remove unused code ([#558](https://github.com/pabrahamsson/cf-dyn-dns/issues/558)) ([a87563b](https://github.com/pabrahamsson/cf-dyn-dns/commit/a87563b4659c614903ad7fbee41066ba758c4d5c))
+
 ## [1.9.23](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.22...v1.9.23) (2026-12-27)
 
 
