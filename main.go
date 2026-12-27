@@ -246,25 +246,19 @@ func check(ctx context.Context, dnsName string) (err error) {
 	return nil
 }
 
-func run() (err error) {
-	_, ok := os.LookupEnv("CLOUDFLARE_API_TOKEN")
-	if !ok {
+func run() error {
+	if os.Getenv("CLOUDFLARE_API_TOKEN") == "" {
 		return fmt.Errorf("CLOUDFLARE_API_TOKEN is not set")
 	}
-	dnsName, ok := os.LookupEnv("CLOUDFLARE_DNS_RECORD")
-	if !ok {
+	dnsName := os.Getenv("CLOUDFLARE_DNS_RECORD")
+	if dnsName == "" {
 		return fmt.Errorf("CLOUDFLARE_DNS_RECORD is not set")
 	}
 
 	// Setup OpenTelemetry.
-	otelShutdown, err := setupOTelSDK(context.Background())
-	if err != nil {
+	if err := setupOTelSDK(); err != nil {
 		return err
 	}
-	// Handle shutdown properly so nothing leaks.
-	defer func() {
-		err = errors.Join(err, otelShutdown(context.Background()))
-	}()
 
 	// Start the prometheus HTTP server and pass the exporter Collector to it.
 	go serveMetrics()
