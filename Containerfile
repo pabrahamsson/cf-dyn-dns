@@ -6,7 +6,8 @@ FROM quay.io/hummingbird/go:latest-builder@sha256:7e1ee5de46eec7615da55ea1725edb
 COPY . /src
 WORKDIR /src
 
-RUN go build -o /cf-dyn-dns
+RUN go test  ./... && \
+  go build -o /cf-dyn-dns
 
 FROM quay.io/hummingbird/core-runtime:2@sha256:0f784c962efe617084b41960851e6b897c07579e87234e4580954fc48da591a9
 COPY --from=builder /cf-dyn-dns /cf-dyn-dns
