@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.22](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.21...v1.9.22) (2026-12-27)
+
+
+### Bug Fixes
+
+* keep running after failed lookups and updates. ([#554](https://github.com/pabrahamsson/cf-dyn-dns/issues/554)) ([acd05bf](https://github.com/pabrahamsson/cf-dyn-dns/commit/acd05bf58a0e9c7824e8514aaf8cc47a3c1d5e58))
+
 ## [1.9.21](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.20...v1.9.21) (2026-12-23)
 
 
