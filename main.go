@@ -12,7 +12,6 @@ import (
 
 	"github.com/cloudflare/cloudflare-go/v7"
 	cfdns "github.com/cloudflare/cloudflare-go/v7/dns"
-	"github.com/cloudflare/cloudflare-go/v7/option"
 	"github.com/cloudflare/cloudflare-go/v7/zones"
 	"github.com/miekg/dns"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -155,6 +154,7 @@ func updateDNSRecord(ctx context.Context, dnsName, newIPAddress string) error {
 	recs, err := client.DNS.Records.List(ctx, cfdns.RecordListParams{
 		ZoneID: cloudflare.F(zoneID),
 		Name:   cloudflare.F(name),
+		Type:   cloudflare.F(cfdns.RecordListParamsTypeA),
 	})
 	if err != nil {
 		return err
@@ -162,14 +162,20 @@ func updateDNSRecord(ctx context.Context, dnsName, newIPAddress string) error {
 	if len(recs.Result) != 1 {
 		return fmt.Errorf("unexpected number of records found: %v", recs.Result)
 	}
+	// Public DNS can differ from the record: stale caches, or a proxied record.
+	if recs.Result[0].Content == newIPAddress {
+		log.Info().Msgf("record already set to %s", newIPAddress)
+		return nil
+	}
 	recordID := recs.Result[0].ID
-	_, err = client.DNS.Records.Update(ctx, recordID, cfdns.RecordUpdateParams{
+	_, err = client.DNS.Records.Edit(ctx, recordID, cfdns.RecordEditParams{
 		ZoneID: cloudflare.F(zoneID),
 		Body: cfdns.ARecordParam{
-			Name: cloudflare.F(dnsName),
-			Type: cloudflare.F(cfdns.ARecordTypeA),
+			Name:    cloudflare.F(dnsName),
+			Type:    cloudflare.F(cfdns.ARecordTypeA),
+			Content: cloudflare.F(newIPAddress),
 		},
-	}, option.WithJSONSet("content", newIPAddress), option.WithJSONSet("type", "A"))
+	})
 	duration := time.Since(start)
 	dnsUpdateDuration.Record(ctx, duration.Milliseconds())
 	if err != nil {
