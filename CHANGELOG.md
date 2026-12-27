@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.23](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.22...v1.9.23) (2026-12-27)
+
+
+### Bug Fixes
+
+* keep record settings and ignore other record types on update ([#556](https://github.com/pabrahamsson/cf-dyn-dns/issues/556)) ([e9202ea](https://github.com/pabrahamsson/cf-dyn-dns/commit/e9202ea36f7224bb68759125eb7f11c50d4beb3a))
+
 ## [1.9.22](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.21...v1.9.22) (2026-12-27)
 
 
