@@ -9,6 +9,6 @@ WORKDIR /src
 RUN go test -v ./... && \
   go build -o /cf-dyn-dns
 
-FROM quay.io/hummingbird/core-runtime:2@sha256:0f784c962efe617084b41960851e6b897c07579e87234e4580954fc48da591a9
+FROM quay.io/hummingbird/core-runtime:2@sha256:d292dd0749d61c4c87bdaeac634ac3a7bdcde95fb1f394e8902ba325af523b19
 COPY --from=builder /cf-dyn-dns /cf-dyn-dns
 ENTRYPOINT ["/cf-dyn-dns"]
