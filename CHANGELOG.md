@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.25](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.24...v1.9.25) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update quay.io/hummingbird/core-runtime:2 docker digest to d292dd0 ([#560](https://github.com/pabrahamsson/cf-dyn-dns/issues/560)) ([41e3f7e](https://github.com/pabrahamsson/cf-dyn-dns/commit/41e3f7ed22d14306f370097f3d48872c0c193832))
+* **deps:** update quay.io/hummingbird/go:latest-builder docker digest to 1d7db82 ([#561](https://github.com/pabrahamsson/cf-dyn-dns/issues/561)) ([2416a17](https://github.com/pabrahamsson/cf-dyn-dns/commit/2416a17d97734dee2980543607c6f4d34f597ee4))
+
 ## [1.9.24](https://github.com/pabrahamsson/cf-dyn-dns/compare/v1.9.23...v1.9.24) (2026-12-27)
 
 
