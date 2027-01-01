@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/cloudflare/cloudflare-go/v7 v7.16.0
-	github.com/miekg/dns v1.1.74
+	github.com/miekg/dns v1.1.75
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rs/zerolog v1.35.1
 	go.opentelemetry.io/otel v1.48.0
